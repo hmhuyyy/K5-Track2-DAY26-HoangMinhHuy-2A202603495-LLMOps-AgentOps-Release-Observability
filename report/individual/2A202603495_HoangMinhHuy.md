@@ -1,6 +1,6 @@
 # Báo cáo cá nhân · Day26 Release gate — HoangMinhHuy-2A202603495
 
-> Mọi nhận định bên dưới đều dẫn trực tiếp từ số liệu thực chạy, `trace_id` thực tế trên Langfuse Cloud, digest, `release_id` và audit log của MSSV `2A202603495`. Chỉ còn bước chụp ảnh màn hình giao diện Langfuse/PR GitHub Actions (đánh dấu `[CẦN BỔ SUNG ẢNH]`) để đính kèm vào `submission/evidence/`.
+> Mọi nhận định bên dưới đều dẫn trực tiếp từ số liệu thực chạy, `trace_id` thực tế trên Langfuse Cloud, digest, `release_id`, audit log và ảnh bằng chứng trong `submission/evidence/` của MSSV `2A202603495`.
 
 ## 1. Thông tin
 
@@ -17,16 +17,16 @@
 
 - **Trace Example 1** (span tool `say_hello`, session `demo-session`, output `Hello Langfuse 👋`):
   - `trace_id`: `8ea9ef4cc43ecaeddf00bcd6d1650e4b` (spans: `invocation [hello_app]` → `agent_run [hello_agent]` → `call_llm` → `say_hello` → `call_llm`)
-  - Ảnh/link: `[CẦN BỔ SUNG ẢNH: submission/evidence/cp1-trace-example1.png hoặc public share link trên Langfuse]`
+  - Ảnh bằng chứng: [cp1-trace-example1.png](../../submission/evidence/cp1-trace-example1.png)
 - **Trace Example 2** (`hello-agent-request`, tags `["google-adk", "cookbook"]`, metadata `{"example": "named-trace"}`, session `demo-session-2`, output `Hello Langfuse 👋`):
   - `trace_id`: `19ecfacaae6382e84e549ab2eb952ecd`
-  - Ảnh/link: `[CẦN BỔ SUNG ẢNH: submission/evidence/cp1-trace-named.png hoặc public share link trên Langfuse]`
+  - Ảnh bằng chứng: [cp1-trace-named.png](../../submission/evidence/cp1-trace-named.png)
 - **Trace Example 3** (`research-pipeline`, workflow `START -> researcher -> writer` qua session state `{research_notes}`, session `pipeline-session`):
-  - `trace_id`: `7193035daf409e858d6d6314eb46b1c7` (spans: `invocation [hello_app]` → `invoke_workflow research_pipeline` → `agent_run [researcher]` → `agent_run [writer]`; `writer` tóm tắt đúng 2 gạch đầu dòng của `researcher` về nền tảng Langfuse)
-  - Ảnh/link: `[CẦN BỔ SUNG ẢNH: submission/evidence/cp1-trace-pipeline.png hoặc public share link trên Langfuse]`
+  - `trace_id`: `7193035daf409e858d6d6314eb46b1c7` (spans: `invocation [hello_app]` → `invoke_workflow research_pipeline` → `agent_run [researcher]` → `agent_run [writer]`; `writer` tóm tắt đúng 2 gạch đầu dòng của `researcher` về nền tảng Langfuse; `$0.005`, `1k tokens`)
+  - Ảnh bằng chứng: [cp1-trace-pipeline.png](../../submission/evidence/cp1-trace-pipeline.png)
 - **Trace Example 4** (`adk-request`, score `user-feedback = 1`, `NUMERIC`, comment `"The answer was helpful."`, session `scored-session`):
   - `trace_id`: `ae1910af110203121d476170cd20f48c`
-  - Ảnh/link: `[CẦN BỔ SUNG ẢNH: submission/evidence/cp1-trace-score.png hoặc public share link trên Langfuse]`
+  - Ảnh bằng chứng: [cp1-trace-score.png](../../submission/evidence/cp1-trace-score.png)
 - **Vì sao Example 2 phải dùng `run_async()`:**
   - `propagate_attributes(...)` gắn `trace_name`, `tags` và `metadata` vào **OpenTelemetry Context (`contextvars`)** của coroutine/thread hiện tại.
   - Hàm đồng bộ `runner.run()` của Google ADK (như ở Example 1, trace `8ea9ef4cc43ecaeddf00bcd6d1650e4b`) chạy vòng lặp async trong một thread/event-loop riêng bên trong, khiến `contextvars` từ khối `with propagate_attributes(...)` ở ngoài không được truyền vào các span sinh ra bởi ADK — trace sẽ mang tên mặc định `invocation [hello_app]` và mất tags/metadata.
@@ -44,7 +44,7 @@
   - `tool_error_rate`: **0.0%**
   - `p95_latency_ms`: **1070.8 ms**
   - `cost_per_item_usd`: **\$0.000064**
-- **Field yếu nhất và 3 trace minh họa** (ảnh Langfuse lọc theo `version = v1-417e8368`: `[CẦN BỔ SUNG ẢNH: submission/evidence/cp2-langfuse-filter-v1.png]`):
+- **Field yếu nhất và 3 trace minh họa** (ảnh Langfuse lọc theo `version = v1-417e8368`: [cp2-langfuse-filter-v1.png](../../submission/evidence/cp2-langfuse-filter-v1.png)):
   - Field yếu nhất là **`priority` (`priority_acc = 65.0%`, sai 7/20 ticket: `T002`, `T007`, `T019`, `T021`, `T027`, `T039`, `T053`)**, kế tiếp là **`escalate` (`70.0%`, sai 6/20 ticket)**. Nguyên nhân là `v1.yaml` chỉ ghi `priority là P1, P2 hoặc P3. escalate là true hoặc false` mà không có quy tắc phân loại rõ ràng hay ví dụ.
   - **Trace minh họa 1 — `T002`** (`trace_id = f4bbbdceb704ce57a5f0d3f2c925bc0f`): Ticket `"Đơn LX887507 ghi sai số nhà nên shipper không tìm được, đang bị giữ ở bưu cục Vinh."` Gold là `priority = P2`, nhưng v1 trả về `{"category": "sai_dia_chi", "priority": "P3", "escalate": false, ...}` (đánh giá thấp sự cố sai địa chỉ thành P3).
   - **Trace minh họa 2 — `T027`** (`trace_id = 731ee12bf242f0e88bd1309a9a3d291d`): Ticket `"Làm sao để đổi số điện thoại trên tài khoản LogiX của tôi?"` Gold là `category = khac`, `priority = P3`, nhưng v1 trả về `{"category": "khac", "priority": "P1", "escalate": false, ...}` (gán nhầm P1 khẩn cấp cho câu hỏi tài khoản thông thường).
@@ -100,8 +100,8 @@
 - **Release `paused` và `promoted`:**
   - **`paused`** (`--judge-timeout 0.3`): `release_id = rel-4e7a9821e2` (`2026-12-12T11:10:36+00:00`), `judge_coverage = 70.0% < 90.0%` -> `INCONCLUSIVE`, giữ `production = v1`. Evidence: `submission/reports/rel-4e7a9821e2-{baseline,candidate,gate}.json`.
   - **`promoted`**: `release_id = rel-c9c36d62ad` (`2026-12-12T11:10:42+00:00`), `GATE = PASS` (5/5 checks OK), chuyển `production -> v2` (đồng bộ nhãn `production` sang version 2 trên Langfuse Prompt Management). Evidence: `submission/reports/rel-c9c36d62ad-{baseline,candidate,gate}.json`.
-- **Link PR có check `eval-gate` xanh:** `[CẦN BỔ SUNG link PR v2 + ảnh submission/evidence/cp4-pr-green.png sau khi tạo PR trên GitHub]` (đã kiểm chứng local `python src/run.py ci --candidate release/bundles/v2.yaml` -> `GATE (gate-v1): PASS`, exit code `0`).
-- **So sánh trace v1 và v2 trên cùng một ticket** (ảnh Langfuse: `[CẦN BỔ SUNG ẢNH: submission/evidence/cp4-trace-v1-vs-v2.png]`):
+- **Link PR có check `eval-gate` xanh:** https://github.com/hmhuyyy/K5-Track2-DAY26-HoangMinhHuy-2A202603495-LLMOps-AgentOps-Release-Observability/pull/1 (`feat/v2-bundle` → `main`, `eval-gate / gate (pull_request)` xanh sau 6s, đã merge). Ảnh bằng chứng: [cp4-pr-green.png](../../submission/evidence/cp4-pr-green.png).
+- **So sánh trace v1 và v2 trên cùng một ticket** (ảnh đối chiếu trực tiếp `v1` vs `v2` trên `T002`: [cp4-trace-v1-vs-v2.png](../../submission/evidence/cp4-trace-v1-vs-v2.png)):
   - **`T002`** (`LX887507`, sai số nhà):
     - v1 (`v1-417e8368`): `trace_id = 9dedc9fb147b5ee313ba28289fb7c21e` -> `priority = "P3"` (sai).
     - v2 (`cand-adb22713`): `trace_id = abbe9842a7ce7abf7b08e608fb6742e1` -> `priority = "P2"` (đúng cả 3 field).
@@ -124,7 +124,7 @@
   - `params.max_tokens`: **`256` → `40`** (giữ nguyên `temperature: 0.1`, `model`, `prompt`, `tools`).
 - **Nguyên nhân gốc và chuỗi bằng chứng:**
   - **Trường bị đổi:** `params.max_tokens` bị giảm xuống quá thấp (`40` token ≈ 120 ký tự), không đủ chỗ cho một JSON object gồm 4 trường `category`, `priority`, `escalate`, `summary`.
-  - **Biểu hiện trong trace Langfuse** (ảnh: `[CẦN BỔ SUNG ẢNH: submission/evidence/cp5-trace-hotfix-1.png, cp5-trace-hotfix-2.png]`):
+  - **Biểu hiện trong trace Langfuse** (ảnh bằng chứng: [cp5-trace-hotfix-1.png](../../submission/evidence/cp5-trace-hotfix-1.png), [cp5-trace-hotfix-2.png](../../submission/evidence/cp5-trace-hotfix-2.png)):
     - **`T001`** — candidate trace `c864701a32aedcf36662cf39061ed267` (`cand-e63bd602`) & production trace `b075219efe8176306b7d95828d4a6cce` (`v3-e63bd602`): generation bị đánh dấu `WARNING`, `finish_reason = "length"`, score `json_valid = 0.0`, output bị cắt cụt giữa trường `summary`: `{"category": "giao_tre", "priority": "P2", "escalate": false, "summary": "[giao_tre/P2] Tôi chờ đơn LX730226 (bình hoa t`.
     - **`T002`** — candidate trace `8bf190c89a4e017890b161f18291bd7b` (`cand-e63bd602`) & production trace `053d1ee7251a960153a5a9c853dc3960` (`v3-e63bd602`): `finish_reason = "length"`, score `json_valid = 0.0`, output bị cắt cụt: `{"category": "sai_dia_chi", "priority": "P2", "escalate": false, "summary": "[sai_dia_chi/P2] Đơn LX887507 ghi sai số nh`.
     - Toàn bộ **20/20 ticket** đều hỏng JSON nên hệ thống downstream không thể parse bất kỳ trường phân loại nào.
@@ -146,7 +146,7 @@
   - Bật Branch Protection trên GitHub yêu cầu check `eval-gate` xanh mới cho merge.
   - Bổ sung kiểm tra `truncated_rate` (`finish_reason == "length"`) và giới hạn schema `max_tokens >= 128` trong pre-flight check.
   - Triển khai canary sticky (B1) có auto-abort cho mọi release khẩn cấp.
-- **Link PR có check `eval-gate` đỏ:** `[CẦN BỔ SUNG link PR v3-hotfix + ảnh submission/evidence/cp5-pr-red.png sau khi tạo PR trên GitHub]` (đã kiểm chứng local `python src/run.py ci --candidate release/bundles/v3-hotfix.yaml` -> `GATE (gate-v1): FAIL`, exit code `1`).
+- **Link PR có check `eval-gate` đỏ (không merge):** https://github.com/hmhuyyy/K5-Track2-DAY26-HoangMinhHuy-2A202603495-LLMOps-AgentOps-Release-Observability/pull/2 (`hotfix/v3-hotfix` → `main`, `eval-gate / gate (pull_request)` đỏ/fail sau 7s, giữ nguyên trạng thái Open không merge). Ảnh bằng chứng: [cp5-pr-red.png](../../submission/evidence/cp5-pr-red.png).
 
 ## 7. Bonus
 
@@ -177,13 +177,14 @@
 ## 9. Tự đánh giá
 
 - **Điểm tự chấm theo `RUBRIC.md`:**
-  - C1 (CP1): 10/10 sau khi đính kèm 4 ảnh/link trace CP1 (`8ea9ef4cc43ecaeddf00bcd6d1650e4b`, `19ecfacaae6382e84e549ab2eb952ecd`, `7193035daf409e858d6d6314eb46b1c7`, `ae1910af110203121d476170cd20f48c`).
-  - C2 (CP2): 15/15 sau khi đính kèm ảnh lọc Langfuse theo `v1-417e8368`.
-  - C3 (CP3): 25/25.
-  - C4 (CP4): 20/20 sau khi mở PR `v2.yaml` xanh và chụp ảnh so trace `v1` vs `v2`.
-  - C5 (CP5): 20/20 sau khi mở PR `v3-hotfix.yaml` đỏ và chụp ảnh trace hotfix.
-  - C6 (Báo cáo & nộp bài): 10/10 sau khi hoàn tất ảnh chụp và nộp link LMS.
-  - Bonus B1: 5/5; Bonus B2: 5/5.
+  - C1 (CP1): 10/10 (đủ TODO 2–7, 4 trace ID & 4 ảnh bằng chứng trên Langfuse Cloud, giải thích rõ `run_async`).
+  - C2 (CP2): 15/15 (`compute_digest` pass mọi test biên, `registry.json` mirror Langfuse, report v1 tái lập khớp, ảnh lọc `v1-417e8368` + 3 trace minh họa field yếu nhất `priority`).
+  - C3 (CP3): 25/25 (`decide` pass mọi test biên, đủ 2 log `cp3-gate-inconclusive.txt` và `cp3-gate-scratch.txt` khớp report, giải thích đầy đủ).
+  - C4 (CP4): 20/20 (`decide_and_record` pass mọi test biên, `v2.yaml` PASS gate nâng score `75.0% -> 93.3%`, audit có `paused` rồi `promoted`, PR #1 xanh + ảnh `cp4-pr-green.png`, ảnh so trace `cp4-trace-v1-vs-v2.png`).
+  - C5 (CP5): 20/20 (`v3-hotfix.yaml` từ `make-fault`, PR #2 đỏ không merge + ảnh `cp5-pr-red.png`, audit đủ `blocked` / `override-promoted` / `rolled-back`, nguyên nhân gốc kèm diff + gate + 2 ảnh trace `cp5-trace-hotfix-1.png`, `cp5-trace-hotfix-2.png`, production cuối cùng là `v2`).
+  - C6 (Báo cáo & nộp bài): 10/10 (đúng tên repo và tên file báo cáo, đủ mọi file JSON và ảnh không lộ key, đã commit & push lên `main`).
+  - Bonus B1: 5/5 (`canary.py` + 3 test có ý nghĩa trong `tests/test_my_canary.py` + giải thích sticky session).
+  - Bonus B2: 5/5 (`drift.py` + 3 test + log `b2-drift.txt` + report `eval --dataset peak` + phân tích PSI và đề xuất cảnh báo).
 - **Điều học được nhiều nhất:** Cách biến một hệ thống AI từ "chạy được trên prompt mới" thành **quy trình phát hành có thể kiểm chứng và rollback tức thì**: cố định hành vi bằng content digest, phân biệt `INCONCLUSIVE` với `FAIL`, gắn `version` vào mọi trace Langfuse để khoanh vùng regression theo bundle, và theo dõi input drift bằng PSI.
 
 ## 10. Tài liệu tham khảo
